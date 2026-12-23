@@ -1,0 +1,19 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+
+# Python (stray virtual environment)
+.venv/
+
+# Vercel
+.vercel/
+
+# Editors / OS
+.vscode/
+.DS_Store
+Thumbs.db

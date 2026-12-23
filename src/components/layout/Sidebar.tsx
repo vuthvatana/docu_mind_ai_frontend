@@ -1,0 +1,239 @@
+import {
+  BookOpenCheck,
+  LayoutDashboard,
+  LogOut,
+  MessageSquarePlus,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  Upload,
+  X,
+} from "lucide-react";
+import { Link, NavLink } from "react-router-dom";
+
+import { useAuth } from "../../context/AuthContext";
+import type { HistoryState, ThreadSummary } from "../../types/chat";
+import type { DocumentsState } from "../../types/document";
+import DocumentList from "../documents/DocumentList";
+import Logo from "../ui/Logo";
+import ChatHistoryList from "./ChatHistoryList";
+
+interface SidebarProps {
+  collapsed: boolean;
+  mobileOpen: boolean;
+  documents: DocumentsState;
+  history: HistoryState;
+  /** The conversation that is currently open, if any. */
+  activeConversationId: string | null;
+  /** The open chat and the ones answering in the background. */
+  threads: ThreadSummary[];
+  activeThreadKey: string;
+  onOpenThread: (key: string) => void;
+  onToggleCollapse: () => void;
+  onCloseMobile: () => void;
+  onOpenUpload: () => void;
+  onNewChat: () => void;
+  onDeleteConversation: (id: string) => Promise<void>;
+}
+
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <h2 className="px-3 pb-1.5 text-sm font-semibold text-ink">
+      {children}
+    </h2>
+  );
+}
+
+export default function Sidebar({
+  collapsed,
+  mobileOpen,
+  documents,
+  history,
+  activeConversationId,
+  threads,
+  activeThreadKey,
+  onOpenThread,
+  onToggleCollapse,
+  onCloseMobile,
+  onOpenUpload,
+  onNewChat,
+  onDeleteConversation,
+}: SidebarProps) {
+  const { enabled: hasAccounts, username, signOut } = useAuth();
+  // Labels are hidden only on desktop when the sidebar is collapsed.
+  const hideWhenCollapsed = collapsed ? "lg:hidden" : "";
+  const homeLink = activeConversationId ? `/c/${activeConversationId}` : "/";
+
+  return (
+    <>
+      {/* Dark backdrop behind the drawer on small screens */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-scrim lg:hidden"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        aria-label="Sidebar"
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-sunken transition-all duration-200 lg:static lg:translate-x-0 ${
+          mobileOpen ? "translate-x-0 shadow-pop" : "-translate-x-full"
+        } ${collapsed ? "lg:w-16" : "lg:w-72"}`}
+      >
+        {/* Logo + collapse */}
+        <div
+          className={`flex h-14 shrink-0 items-center justify-between px-3 ${
+            collapsed ? "lg:justify-center" : ""
+          }`}
+        >
+          <Link to={homeLink} className="flex items-center gap-2.5" onClick={onCloseMobile}>
+            <Logo />
+            <span className={`text-base font-bold tracking-tight text-ink ${hideWhenCollapsed}`}>
+              DocuMind AI
+            </span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className={`hidden size-8 items-center justify-center rounded-lg text-ink-3 hover:bg-hover lg:flex ${
+              collapsed ? "lg:hidden" : ""
+            }`}
+            aria-label="Collapse sidebar"
+          >
+            <PanelLeftClose className="size-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            className="flex size-8 items-center justify-center rounded-lg text-ink-3 hover:bg-hover lg:hidden"
+            aria-label="Close menu"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
+
+        {/* Expand button (only visible when collapsed on desktop) */}
+        {collapsed && (
+          <div className="hidden justify-center pb-2 lg:flex">
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="flex size-8 items-center justify-center rounded-lg text-ink-3 hover:bg-hover"
+              aria-label="Expand sidebar"
+            >
+              <PanelLeftOpen className="size-5" />
+            </button>
+          </div>
+        )}
+
+        {/* New chat */}
+        <div className="px-3 pb-3">
+          <Link
+            to="/"
+            onClick={() => {
+              onNewChat();
+              onCloseMobile();
+            }}
+            className={`flex h-10 items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover ${
+              collapsed ? "lg:px-0" : ""
+            }`}
+            title="New chat"
+          >
+            <MessageSquarePlus className="size-4.5" />
+            <span className={hideWhenCollapsed}>New chat</span>
+          </Link>
+        </div>
+
+        {/* Scrollable sections */}
+        <div className={`flex-1 space-y-6 overflow-y-auto px-2 pb-3 ${hideWhenCollapsed}`}>
+          <section>
+            <SectionLabel>Chats</SectionLabel>
+            <ChatHistoryList
+              history={history}
+              activeId={activeConversationId}
+              threads={threads}
+              activeThreadKey={activeThreadKey}
+              onOpenThread={onOpenThread}
+              onOpen={onCloseMobile}
+              onDelete={onDeleteConversation}
+            />
+          </section>
+
+          <section>
+            <SectionLabel>Documents</SectionLabel>
+            <DocumentList
+              documents={documents.documents}
+              loading={documents.loading}
+              error={documents.error}
+              onDelete={documents.remove}
+              onMove={documents.moveToFolder}
+              onRenameFolder={documents.renameFolder}
+              onRemoveFolder={documents.removeFolder}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                onCloseMobile();
+                onOpenUpload();
+              }}
+              className="mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong text-sm font-medium text-ink-2 transition-colors hover:border-primary hover:text-primary"
+            >
+              <Upload className="size-4" />
+              Upload document
+            </button>
+          </section>
+        </div>
+
+        {/* Spacer so Settings stays at the bottom when sections are hidden */}
+        {collapsed && <div className="hidden flex-1 lg:block" />}
+
+        {/* Settings navigation */}
+        <nav className="p-2">
+          {[
+            { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+            { to: "/tools", label: "Document tools", icon: BookOpenCheck },
+            { to: "/settings", label: "Settings", icon: Settings },
+          ].map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={onCloseMobile}
+              title={label}
+              className={({ isActive }) =>
+                `flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${
+                  isActive ? "bg-hover text-ink" : "text-ink-2 hover:bg-hover"
+                } ${collapsed ? "lg:justify-center lg:px-0" : ""}`
+              }
+            >
+              <Icon className="size-4.5" />
+              <span className={hideWhenCollapsed}>{label}</span>
+            </NavLink>
+          ))}
+          {hasAccounts && (
+            <div
+              className={`mt-1 flex items-center justify-between gap-2 border-t border-line pt-2 pl-3 ${
+                collapsed ? "lg:justify-center lg:pl-0" : ""
+              }`}
+            >
+              <span className={`truncate text-sm text-ink-2 ${hideWhenCollapsed}`} title={username}>
+                {username}
+              </span>
+              <button
+                type="button"
+                onClick={() => void signOut().catch(() => undefined)}
+                aria-label="Sign out"
+                title="Sign out"
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-3 hover:bg-hover hover:text-ink"
+              >
+                <LogOut className="size-4" />
+              </button>
+            </div>
+          )}
+        </nav>
+      </aside>
+    </>
+  );
+}

@@ -1,0 +1,321 @@
+@import "tailwindcss";
+@import "@fontsource-variable/schibsted-grotesk";
+
+/* Design tokens. Change these and the whole app follows.
+   Highlighter yellow (mark) is reserved for citations, so it always means "source". */
+@theme {
+  --font-sans:
+    "Schibsted Grotesk Variable", ui-sans-serif, system-ui, "Segoe UI", "Khmer UI",
+    "Leelawadee UI", sans-serif;
+
+  --color-canvas: #fbfcfa; /* page */
+  --color-sunken: #eff2ed; /* sidebar, wells */
+  --color-surface: #ffffff; /* inputs, dialogs */
+  --color-hover: #e3e8e0;
+  --color-code: #f4f6f2; /* code in answers */
+  --color-code-bar: #e3e8e0; /* the bar above a code block */
+  --color-code-keyword: #86269c;
+  --color-code-string: #1c6a39;
+  --color-code-number: #9c4308;
+  --color-code-comment: #5d6961;
+  --color-code-function: #1a55ad;
+  --color-code-type: #0a6672;
+  --color-line: #dde2da;
+  --color-line-strong: #b9c2b8;
+
+  --color-ink: #17201b;
+  --color-ink-2: #48544c;
+  --color-ink-3: #5d6961;
+
+  --color-primary: #1d4d3a;
+  --color-primary-hover: #143728;
+  --color-on-primary: #ffffff;
+  --color-primary-soft: #dde9e0;
+
+  --color-mark: #f8e36a;
+  --color-mark-hover: #f2d63c;
+  --color-on-mark: #332b00;
+
+  --color-danger: #b3261e;
+  --color-danger-hover: #8f1c15;
+  --color-on-danger: #ffffff;
+  --color-danger-soft: #fbeae8;
+  --color-warn: #7a5000;
+  --color-warn-soft: #fcf1d3;
+  --color-ok: #1d7045;
+
+  --color-scrim: rgb(12 18 14 / 0.45);
+
+  --shadow-card: 0 1px 2px rgb(23 32 27 / 0.06);
+  --shadow-pop: 0 12px 32px rgb(12 18 14 / 0.16);
+
+  --animate-fade-in: fade-in 0.2s ease-out both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+
+  /* Dashboard chart colors: validated with the dataviz palette checker on the card
+     surface (#ffffff light, #1b211d dark). Slots 2-4 are under 3:1 on white, so every
+     chart that uses them also prints its figures and has a table view. */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-on-4: #0b0b0b; /* text on the yellow block */
+}
+
+/* PreferencesContext sets data-theme from the Appearance setting. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-canvas: #131714;
+  --color-sunken: #0d100e;
+  --color-surface: #1b211d;
+  --color-hover: #262e29;
+  --color-code: #212a25; /* lighter than the page, so that code stands out */
+  --color-code-bar: #2e3a33;
+  --color-code-keyword: #d6abf2;
+  --color-code-string: #9bd8a5;
+  --color-code-number: #f0b27a;
+  --color-code-comment: #9aa69e;
+  --color-code-function: #93c0f6;
+  --color-code-type: #7fd3d8;
+  --color-line: #2c352f;
+  --color-line-strong: #4a564e;
+
+  --color-ink: #e8ede9;
+  --color-ink-2: #b0bbb3;
+  --color-ink-3: #8f9b93;
+
+  --color-primary: #8fd0ad;
+  --color-primary-hover: #abe0c3;
+  --color-on-primary: #0c1f15;
+  --color-primary-soft: #1f3328;
+
+  --color-mark: #e3cc4c;
+  --color-mark-hover: #f3de68;
+  --color-on-mark: #2a2400;
+
+  --color-danger: #f2938b;
+  --color-danger-hover: #f7b0aa;
+  --color-on-danger: #2b0b08;
+  --color-danger-soft: #371c1a;
+  --color-warn: #e8be6a;
+  --color-warn-soft: #32270f;
+  --color-ok: #7fd0a0;
+
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5);
+
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-on-4: #ffffff;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+}
+
+/* Styling for rendered Markdown in AI answers. */
+.markdown {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.markdown > :first-child {
+  margin-top: 0;
+}
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+.markdown p {
+  margin: 0.6em 0;
+}
+.markdown ul,
+.markdown ol {
+  margin: 0.6em 0;
+  padding-left: 1.5em;
+}
+.markdown ul {
+  list-style: disc;
+}
+.markdown ol {
+  list-style: decimal;
+}
+.markdown li {
+  margin: 0.25em 0;
+}
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  margin: 1.1em 0 0.4em;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+.markdown h1 {
+  font-size: 1.25rem;
+}
+.markdown h2 {
+  font-size: 1.125rem;
+}
+.markdown h3,
+.markdown h4 {
+  font-size: 1rem;
+}
+.markdown strong {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.markdown a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+.markdown code {
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.375rem;
+  background: var(--color-code);
+  padding: 0.1em 0.35em;
+  font-size: 0.875em;
+}
+.markdown pre {
+  margin: 0.8em 0;
+  overflow-x: auto;
+  border-radius: 0.75rem;
+  background: var(--color-code);
+  padding: 0.875rem 1rem;
+  color: var(--color-ink);
+}
+.markdown .code-block {
+  margin: 0.8em 0;
+  overflow: hidden;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.75rem;
+  background: var(--color-code);
+}
+.markdown .code-block pre {
+  margin: 0;
+  border-radius: 0;
+}
+.markdown pre code {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+/* Syntax colours. The class names come from highlight.js (rehype-highlight). */
+.hljs-keyword,
+.hljs-literal,
+.hljs-operator,
+.hljs-selector-tag,
+.hljs-tag,
+.hljs-name,
+.hljs-section {
+  color: var(--color-code-keyword);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-char,
+.hljs-link {
+  color: var(--color-code-string);
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-deletion,
+.hljs-variable,
+.hljs-template-variable {
+  color: var(--color-code-number);
+}
+.hljs-comment,
+.hljs-quote,
+.hljs-meta {
+  color: var(--color-code-comment);
+}
+.hljs-comment {
+  font-style: italic;
+}
+.hljs-title,
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-selector-id,
+.hljs-selector-class {
+  color: var(--color-code-function);
+}
+.hljs-built_in,
+.hljs-type,
+.hljs-title.class_ {
+  color: var(--color-code-type);
+}
+/* Code inside a string, such as {name} in an f-string */
+.hljs-subst {
+  color: var(--color-ink);
+}
+.markdown blockquote {
+  margin: 0.8em 0;
+  border-left: 3px solid var(--color-line-strong);
+  padding-left: 0.9em;
+  color: var(--color-ink-2);
+}
+.markdown table {
+  margin: 0.8em 0;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.markdown th,
+.markdown td {
+  border-bottom: 1px solid var(--color-line);
+  padding: 0.5em 0.9em 0.5em 0;
+  text-align: left;
+}
+.markdown th {
+  border-bottom-color: var(--color-line-strong);
+  font-weight: 600;
+}
+.markdown hr {
+  margin: 1em 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
