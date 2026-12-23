@@ -52,6 +52,7 @@ function makeMessage(
     stopped: false,
     feedback: null,
     file: null,
+    backup: false,
     created_at: new Date().toISOString(),
     ...partial,
   };
@@ -77,6 +78,7 @@ function fromReply(reply: ChatResponse): ChatMessage {
     stopped: reply.stopped,
     feedback: null,
     file: reply.file,
+    backup: reply.backup,
     created_at: reply.created_at,
   };
 }

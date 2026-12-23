@@ -25,6 +25,7 @@ import type {
   Feedback,
   SourceReference,
 } from "../../types/chat";
+import BackupNotice from "../agent/BackupNotice";
 import GeneralAnswerNotice from "../agent/GeneralAnswerNotice";
 import RewrittenQuestion from "../agent/RewrittenQuestion";
 import WebAnswerNotice from "../agent/WebAnswerNotice";
@@ -244,6 +245,7 @@ function AssistantMessage({
           !message.file?.message_id && (
           <GeneralAnswerNotice />
         )}
+        {message.backup && <BackupNotice />}
         {message.isError ? (
           <div
             role="alert"

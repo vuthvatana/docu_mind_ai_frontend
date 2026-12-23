@@ -41,6 +41,16 @@ export default function ChatPage() {
     searchableDocs.some((doc) => doc.id === id),
   );
 
+  // The question whose answer has the open sources.
+  const answerIndex = viewer
+    ? chat.messages.findIndex(
+        (item) => item.sources === viewer.sources || item.retrieved === viewer.sources,
+      )
+    : -1;
+  const viewedQuestion =
+    chat.messages[answerIndex]?.search_query ?? chat.messages[answerIndex - 1]?.content ?? "";
+  const viewedDocument = viewer?.sources[viewer.position]?.document_id;
+
   // Close the source viewer when another conversation is opened.
   useEffect(() => {
     setViewer(null);
@@ -90,69 +100,81 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="min-h-0 flex-1">
-        <ChatWindow
-          messages={chat.messages}
-          isLoading={chat.isLoading}
-          canRegenerate={!chat.isLoading && !chat.atLimit}
-          live={chat.live}
-          isLoadingConversation={chat.isLoadingConversation}
-          hasDocuments={hasDocuments}
-          mode={mode}
-          onChangeMode={(value) => setPreference("chatMode", value)}
-          onSelectQuestion={setDraft}
-          onUpload={openUploadDialog}
-          onRegenerate={() =>
-            void chat.regenerate({ documentIds: activeScope, mode })
+    <div className="flex h-full">
+      <div className="flex h-full min-w-0 flex-1 flex-col">
+        <div className="min-h-0 flex-1">
+          <ChatWindow
+            messages={chat.messages}
+            isLoading={chat.isLoading}
+            canRegenerate={!chat.isLoading && !chat.atLimit}
+            live={chat.live}
+            isLoadingConversation={chat.isLoadingConversation}
+            hasDocuments={hasDocuments}
+            mode={mode}
+            onChangeMode={(value) => setPreference("chatMode", value)}
+            onSelectQuestion={setDraft}
+            onUpload={openUploadDialog}
+            onRegenerate={() =>
+              void chat.regenerate({ documentIds: activeScope, mode })
+            }
+            onRate={chat.rateAnswer}
+            onDownload={async (messageId, format) => {
+              if (chat.conversationId)
+                await api.downloadAnswer(chat.conversationId, messageId, format);
+            }}
+            onContinue={() => void chat.continueAnswer()}
+            onOpenSource={(sources, position) => setViewer({ sources, position })}
+          />
+        </div>
+        <ChatInput
+          value={draft}
+          onChange={setDraft}
+          onSubmit={handleSubmit}
+          disabled={
+            chat.isLoading ||
+            chat.isLoadingConversation ||
+            disabledReason !== undefined
           }
-          onRate={chat.rateAnswer}
-          onDownload={async (messageId, format) => {
-            if (chat.conversationId)
-              await api.downloadAnswer(chat.conversationId, messageId, format);
-          }}
-          onContinue={() => void chat.continueAnswer()}
-          onOpenSource={(sources, position) => setViewer({ sources, position })}
-        />
-      </div>
-      <ChatInput
-        value={draft}
-        onChange={setDraft}
-        onSubmit={handleSubmit}
-        disabled={
-          chat.isLoading ||
-          chat.isLoadingConversation ||
-          disabledReason !== undefined
-        }
-        disabledReason={disabledReason}
-        enterToSend={preferences.enterToSend}
-        isAnswering={chat.isLoading}
-        onStop={chat.stop}
-        isStopping={chat.isStopping}
-        placeholder={isGeneral ? "Ask anything..." : undefined}
-        hint={
-          isGeneral ? "General chat does not use your documents." : undefined
-        }
-        footerStart={
-          <div className="flex min-w-0 items-center gap-2">
-            <ChatModeSwitch
-              mode={mode}
-              onChange={(value) => setPreference("chatMode", value)}
-              disabled={chat.isLoading}
-            />
-            {!isGeneral && (
-              <DocumentScopePicker
-                documents={searchableDocs}
-                selectedIds={activeScope}
-                onChange={setScopeIds}
+          disabledReason={disabledReason}
+          enterToSend={preferences.enterToSend}
+          isAnswering={chat.isLoading}
+          onStop={chat.stop}
+          isStopping={chat.isStopping}
+          placeholder={isGeneral ? "Ask anything..." : undefined}
+          hint={
+            isGeneral ? "General chat does not use your documents." : undefined
+          }
+          footerStart={
+            <div className="flex min-w-0 items-center gap-2">
+              <ChatModeSwitch
+                mode={mode}
+                onChange={(value) => setPreference("chatMode", value)}
+                disabled={chat.isLoading}
               />
-            )}
-          </div>
-        }
-      />
+              {!isGeneral && (
+                <DocumentScopePicker
+                  documents={searchableDocs}
+                  selectedIds={activeScope}
+                  onChange={setScopeIds}
+                />
+              )}
+            </div>
+          }
+        />
+
+      </div>
 
       {viewer && (
         <SourceViewer
+          question={viewedQuestion}
+          onAskDocument={
+            searchableDocs.length > 1 && searchableDocs.some((doc) => doc.id === viewedDocument)
+              ? (id) => {
+                  setPreference("chatMode", "documents");
+                  setScopeIds([id]);
+                }
+              : undefined
+          }
           sources={viewer.sources}
           position={viewer.position}
           onChangePosition={(position) => setViewer({ ...viewer, position })}

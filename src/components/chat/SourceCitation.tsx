@@ -36,6 +36,7 @@ export default function SourceCitation({
         <span className="block text-xs text-ink-3">
           {location}
           {preferences.showScores &&
+            source.score > 0 &&
             `, ${Math.round(source.score * 100)}% match`}
         </span>
         <span className="mt-1 line-clamp-3 text-sm leading-5 text-ink-2">

@@ -2,6 +2,9 @@ import { ArrowUp, Square } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
+import { useVoiceInput } from "../../hooks/useVoiceInput";
+import VoiceButton from "./VoiceButton";
+
 interface ChatInputProps {
   value: string;
   onChange: (value: string) => void;
@@ -25,6 +28,7 @@ interface ChatInputProps {
 }
 
 const MAX_HEIGHT_PX = 200;
+const MAX_LENGTH = 2000;
 
 export default function ChatInput({
   value,
@@ -42,6 +46,13 @@ export default function ChatInput({
 }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const wasDisabled = useRef(disabled);
+  const voice = useVoiceInput();
+  const { listening, stop: stopListening } = voice;
+
+  // Words that arrive late must not end up in the next question.
+  useEffect(() => {
+    if (disabled && listening) stopListening();
+  }, [disabled, listening, stopListening]);
 
   // After an answer arrives (input re-enabled), put the cursor back in the box.
   useEffect(() => {
@@ -59,6 +70,11 @@ export default function ChatInput({
 
   const canSend = !disabled && value.trim().length > 0;
 
+  function send() {
+    stopListening();
+    onSubmit();
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
     const wantsSend = enterToSend
@@ -66,27 +82,37 @@ export default function ChatInput({
       : event.ctrlKey || event.metaKey;
     if (wantsSend) {
       event.preventDefault();
-      if (canSend) onSubmit();
+      if (canSend) send();
     }
   }
 
   return (
-    <div className="pt-2 pb-4">
+    <div className="@container pt-2 pb-4">
       <div className="mx-auto max-w-5xl px-4 lg:px-6">
         <div className="flex items-end gap-2 rounded-xl border border-line-strong bg-surface p-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-soft">
           <textarea
             ref={textareaRef}
             value={value}
-            onChange={(event) => onChange(event.target.value)}
+            onChange={(event) => {
+              stopListening(); // typing goes on from what was heard
+              onChange(event.target.value);
+            }}
             onKeyDown={handleKeyDown}
             disabled={disabled}
             rows={1}
-            maxLength={2000}
+            maxLength={MAX_LENGTH}
             placeholder={
               disabled && disabledReason ? disabledReason : placeholder
             }
             aria-label="Message"
             className="max-h-50 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-base text-ink placeholder:text-ink-3 focus:outline-none disabled:cursor-not-allowed"
+          />
+          <VoiceButton
+            voice={voice}
+            value={value}
+            onChange={onChange}
+            disabled={disabled}
+            maxLength={MAX_LENGTH}
           />
           {isAnswering && onStop ? (
             <button
@@ -102,7 +128,7 @@ export default function ChatInput({
           ) : (
             <button
               type="button"
-              onClick={onSubmit}
+              onClick={send}
               disabled={!canSend}
               aria-label="Send message"
               className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-hover disabled:text-ink-3"
@@ -111,9 +137,17 @@ export default function ChatInput({
             </button>
           )}
         </div>
+        {(listening || voice.error) && (
+          <p
+            role={voice.error ? "alert" : "status"}
+            className={`mt-2 text-sm ${voice.error ? "text-danger" : "text-ink-2"}`}
+          >
+            {voice.error ?? "Listening. Speak your question, then press send."}
+          </p>
+        )}
         <div className="mt-2 flex items-center justify-between gap-3">
           <div className="min-w-0">{footerStart}</div>
-          <p className="hidden text-right text-xs sm:block text-ink-3">
+          <p className="hidden text-right text-xs text-ink-3 @4xl:block">
             {hint}{" "}
             <span>
               {enterToSend

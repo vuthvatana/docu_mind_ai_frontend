@@ -55,6 +55,8 @@ export interface ChatResponse {
   /** The user pressed Stop: `answer` is the part written until then. */
   stopped: boolean;
   file: FileOffer | null;
+  /** Gemini answered, because the local model could not be reached. */
+  backup: boolean;
   model: string;
 }
 
@@ -112,6 +114,8 @@ export interface ChatMessage {
   /** The user's rating of this answer. */
   feedback: Feedback | null;
   file: FileOffer | null;
+  /** Gemini answered, because the local model could not be reached. */
+  backup: boolean;
   created_at: string;
 }
 
@@ -133,6 +137,8 @@ export interface StoredMessage {
   /** The user's rating of this answer. */
   feedback: Feedback | null;
   file: FileOffer | null;
+  /** Gemini answered, because the local model could not be reached. */
+  backup: boolean;
   created_at: string;
 }
 
