@@ -37,11 +37,12 @@ export default function DocumentScopePicker({
     };
   }, [open]);
 
-  // With a single document there is nothing to choose.
-  if (documents.length < 2) return null;
+  if (documents.length === 0) return null;
 
+  // With a single document there is nothing to choose, but it is good to see which one is used.
+  const isOnlyOne = documents.length === 1;
   const searchingAll = selectedIds.length === 0;
-  const label = scopeLabel(documents, selectedIds);
+  const label = isOnlyOne ? documents[0].filename : scopeLabel(documents, selectedIds);
   const folders = folderNames(documents);
   const chosen = new Set(selectedIds);
   const isChosenFolder = (folder: string) => {
@@ -137,7 +138,8 @@ export default function DocumentScopePicker({
                 <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-hover">
                   <input
                     type="checkbox"
-                    checked={selectedIds.includes(doc.id)}
+                    checked={isOnlyOne || selectedIds.includes(doc.id)}
+                    disabled={isOnlyOne}
                     onChange={() => toggle(doc.id)}
                     className="size-4 rounded border-line-strong accent-primary"
                   />
