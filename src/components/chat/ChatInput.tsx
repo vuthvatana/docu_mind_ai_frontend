@@ -38,7 +38,7 @@ export default function ChatInput({
   disabledReason,
   enterToSend = true,
   footerStart,
-  placeholder = "Ask a question about your documents...",
+  placeholder = "Ask your documents...",
   hint = "Your documents are always searched first.",
   isAnswering = false,
   onStop,

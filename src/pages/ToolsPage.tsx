@@ -1,42 +1,29 @@
 import { CircleAlert, Copy, LoaderCircle } from "lucide-react";
-import { useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 
+import FlashcardView from "../components/tools/FlashcardView";
 import QuizView from "../components/tools/QuizView";
 import Button from "../components/ui/Button";
 import Markdown from "../components/ui/Markdown";
 import { isSearchable } from "../lib/documents";
 import { copyToClipboard } from "../lib/format";
+import { TOOLS } from "../lib/tools";
+import type { Tool } from "../lib/tools";
 import { api, getErrorMessage } from "../services/api";
 import type { LayoutContext } from "../types/layout";
-import type { QuizResult, SummaryLength, TextResult, ToolLanguage } from "../types/tools";
-
-type Tool = "summary" | "quiz" | "compare";
-
-const TOOLS: { value: Tool; label: string; description: string; action: string }[] = [
-  {
-    value: "summary",
-    label: "Summary",
-    description: "Read the main points of a whole document.",
-    action: "Summarize",
-  },
-  {
-    value: "quiz",
-    label: "Quiz",
-    description: "Test yourself with multiple-choice questions about a document.",
-    action: "Make a quiz",
-  },
-  {
-    value: "compare",
-    label: "Compare",
-    description: "See what two documents share and where they differ.",
-    action: "Compare",
-  },
-];
+import type {
+  FlashcardsResult,
+  QuizResult,
+  SummaryLength,
+  TextResult,
+  ToolLanguage,
+} from "../types/tools";
 
 type Result =
   | { tool: "quiz"; value: QuizResult; id: number }
-  | { tool: "summary" | "compare"; value: TextResult; id: number };
+  | { tool: "flashcards"; value: FlashcardsResult; id: number }
+  | { tool: "summary" | "notes" | "compare"; value: TextResult; id: number };
 
 function Select({
   label,
@@ -67,7 +54,7 @@ function Select({
   );
 }
 
-/** Summary, quiz and comparison of whole documents. */
+/** Summary, study notes, flashcards, quiz and comparison of whole documents. */
 export default function ToolsPage() {
   const { documents, openUploadDialog } = useOutletContext<LayoutContext>();
   const docs = documents.documents.filter(isSearchable);
@@ -77,11 +64,25 @@ export default function ToolsPage() {
   const [secondChoice, setSecond] = useState("");
   const [length, setLength] = useState<SummaryLength>("short");
   const [count, setCount] = useState(5);
+  const [cardCount, setCardCount] = useState(10);
   const [language, setLanguage] = useState<ToolLanguage>("auto");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // Links such as "/tools?tool=quiz&doc=..." choose the tool and the document.
+  const [params] = useSearchParams();
+  useEffect(() => {
+    const wanted = TOOLS.find((item) => item.value === params.get("tool"));
+    if (wanted) {
+      setTool(wanted.value);
+      setResult(null);
+      setError(null);
+    }
+    const document = params.get("doc");
+    if (document) setFirst(document);
+  }, [params]);
 
   // Fall back to a document that exists, for example after the chosen one was deleted.
   const first = docs.find((doc) => doc.id === firstChoice) ?? docs[0];
@@ -89,7 +90,11 @@ export default function ToolsPage() {
   const second = others.find((doc) => doc.id === secondChoice) ?? others[0];
   const current = TOOLS.find((item) => item.value === tool) ?? TOOLS[0];
   const ready = first !== undefined && (tool !== "compare" || second !== undefined);
-  const toOptions = (list: typeof docs) => list.map((doc) => ({ value: doc.id, label: doc.filename }));
+  const toOptions = (list: typeof docs) => 
+    list.map((doc) => ({
+      value: doc.id,
+      label: doc.shared ? `${doc.filename} (shared)` : doc.filename,
+    }));
 
   async function run() {
     if (!first) return;
@@ -103,6 +108,10 @@ export default function ToolsPage() {
         setResult({ tool, value: await api.makeQuiz(first.id, count, language), id });
       } else if (tool === "summary") {
         setResult({ tool, value: await api.summarize(first.id, length, language), id });
+      } else if (tool === "notes") {
+        setResult({ tool, value: await api.makeNotes(first.id, language), id });
+      } else if (tool === "flashcards") {
+        setResult({ tool, value: await api.makeFlashcards(first.id, cardCount, language), id });
       } else if (second) {
         setResult({ tool, value: await api.compare([first.id, second.id], language), id });
       }
@@ -121,7 +130,7 @@ export default function ToolsPage() {
           <p className="mt-1 text-sm text-ink-2">{current?.description}</p>
         </div>
 
-        <fieldset className="inline-flex rounded-lg bg-sunken p-1" disabled={busy}>
+        <fieldset className="inline-flex flex-wrap rounded-lg bg-sunken p-1" disabled={busy}>
           <legend className="sr-only">Tool</legend>
           {TOOLS.map((item) => (
             <label
@@ -178,6 +187,14 @@ export default function ToolsPage() {
                   ]}
                 />
               )}
+              {tool === "flashcards" && (
+                <Select
+                  label="Cards"
+                  value={String(cardCount)}
+                  onChange={(value) => setCardCount(Number(value))}
+                  options={[5, 10, 15, 20].map((n) => ({ value: String(n), label: String(n) }))}
+                />
+              )}
               {tool === "quiz" && (
                 <Select
                   label="Questions"
@@ -223,6 +240,8 @@ export default function ToolsPage() {
             )}
             {result.tool === "quiz" ? (
               <QuizView key={result.id} questions={result.value.questions} />
+            ) : result.tool === "flashcards" ? (
+              <FlashcardView key={result.id} cards={result.value.cards} />
             ) : (
               <>
                 <Markdown>{result.value.content}</Markdown>

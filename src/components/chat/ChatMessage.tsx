@@ -8,6 +8,7 @@ import {
   Square,
   ThumbsDown,
   ThumbsUp,
+  Volume2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -16,6 +17,8 @@ import type { Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import remarkGfm from "remark-gfm";
 
+import { usePreferences } from "../../context/PreferencesContext";
+import { useReadAloud } from "../../hooks/useReadAloud";
 import { linkCitations } from "../../lib/citations";
 import { copyToClipboard } from "../../lib/format";
 import { getErrorMessage } from "../../services/api";
@@ -34,6 +37,7 @@ import WebSourceList from "../agent/WebSourceList";
 import CodeBlock from "../ui/CodeBlock";
 import DownloadMenu, { FileButton } from "./DownloadMenu";
 import SourceCitation from "./SourceCitation";
+import SuggestedQuestions from "./SuggestedQuestions";
 
 interface ChatMessageProps {
   message: ChatMessageType;
@@ -49,6 +53,10 @@ interface ChatMessageProps {
   /** Continue a stopped answer from where it stopped. */
   onContinue?: () => void;
   onOpenSource: (sources: SourceReference[], position: number) => void;
+  /** Questions to ask after this answer. */
+  onSuggest: (messageId: string) => Promise<string[]>;
+  /** Ask a question right away. */
+  onAsk: (question: string) => void;
 }
 
 const CITATION_CHIP =
@@ -134,7 +142,11 @@ function AssistantMessage({
   onDownload,
   onContinue,
   onOpenSource,
+  onSuggest,
+  onAsk,
 }: ChatMessageProps) {
+  const { preferences } = usePreferences();
+  const readAloud = useReadAloud(message.id);
   const [copied, setCopied] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const isNotFound = !message.isError && !message.answered;
@@ -311,6 +323,13 @@ function AssistantMessage({
           {!message.isError && message.content && (
             <DownloadMenu onDownload={handleDownload} />
           )}
+          {!message.isError && message.content && readAloud.supported && (
+            <ActionButton
+              icon={readAloud.isReading ? Square : Volume2}
+              label={readAloud.isReading ? "Stop reading" : "Read aloud"}
+              onClick={() => readAloud.toggle(message.content)}
+            />
+          )}
           {!message.isError && message.content && (
             <RatingButtons
               feedback={message.feedback}
@@ -334,11 +353,21 @@ function AssistantMessage({
             />
           )}
         </div>
-        {actionError && (
+        {(actionError ?? readAloud.error) && (
           <p role="alert" className="text-sm text-danger">
-            {actionError}
+            {actionError ?? readAloud.error}
           </p>
         )}
+        {isLast &&
+          canRegenerate &&
+          preferences.suggestQuestions &&
+          !message.isError &&
+          message.answered &&
+          !message.stopped &&
+          !message.file &&
+          (message.isNew || (message.suggestions?.length ?? 0) > 0) && (
+            <SuggestedQuestions messageId={message.id} load={onSuggest} onAsk={onAsk} />
+          )}
       </div>
 
       <WebSourceList sources={message.web_sources} />

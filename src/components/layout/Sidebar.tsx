@@ -9,11 +9,12 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../context/AuthContext";
 import type { HistoryState, ThreadSummary } from "../../types/chat";
 import type { DocumentsState } from "../../types/document";
+import { toolLink } from "../../lib/tools";
 import DocumentList from "../documents/DocumentList";
 import Logo from "../ui/Logo";
 import ChatHistoryList from "./ChatHistoryList";
@@ -60,6 +61,7 @@ export default function Sidebar({
   onDeleteConversation,
 }: SidebarProps) {
   const { enabled: hasAccounts, username, signOut } = useAuth();
+  const navigate = useNavigate();
   // Labels are hidden only on desktop when the sidebar is collapsed.
   const hideWhenCollapsed = collapsed ? "lg:hidden" : "";
   const homeLink = activeConversationId ? `/c/${activeConversationId}` : "/";
@@ -172,6 +174,15 @@ export default function Sidebar({
               onMove={documents.moveToFolder}
               onRenameFolder={documents.renameFolder}
               onRemoveFolder={documents.removeFolder}
+              onAsk={(id) => {
+                onNewChat();
+                onCloseMobile();
+                navigate(`/?doc=${encodeURIComponent(id)}`);
+              }}
+              onOpenTool={(tool, id) => {
+                onCloseMobile();
+                navigate(toolLink(tool, id));
+              }}
             />
             <button
               type="button"

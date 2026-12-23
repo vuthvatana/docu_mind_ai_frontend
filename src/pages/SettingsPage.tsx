@@ -481,6 +481,12 @@ export default function SettingsPage() {
               onChange={(value) => setPreference("enterToSend", value)}
             />
             <Toggle
+              label="Suggest questions after an answer"
+              description="Shows up to three questions to ask next. Turn off if the AI is slow: it writes them after each answer."
+              checked={preferences.suggestQuestions}
+              onChange={(value) => setPreference("suggestQuestions", value)}
+            />
+            <Toggle
               label="Show match percentage on sources"
               description="Shows how similar each passage was to your question."
               checked={preferences.showScores}

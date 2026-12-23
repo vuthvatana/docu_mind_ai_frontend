@@ -1,5 +1,19 @@
-import { ArrowRight, MessageCircle, Upload } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpenCheck,
+  Columns2,
+  FileText,
+  Globe,
+  Layers,
+  ListChecks,
+  MessageCircle,
+  Upload,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Link } from "react-router-dom";
 
+import { TOOLS, toolLink } from "../../lib/tools";
+import type { Tool } from "../../lib/tools";
 import type { ChatMode } from "../../types/agent";
 import Button from "../ui/Button";
 
@@ -16,6 +30,14 @@ const GENERAL_SUGGESTIONS = [
   "Give me five ideas for a final-year IT project.",
   "What is the difference between a list and a tuple in Python?",
 ];
+
+const TOOL_ICONS: Record<Tool, LucideIcon> = {
+  summary: FileText,
+  notes: BookOpenCheck,
+  flashcards: Layers,
+  quiz: ListChecks,
+  compare: Columns2,
+};
 
 interface WelcomeScreenProps {
   hasDocuments: boolean;
@@ -67,10 +89,18 @@ export default function WelcomeScreen({
       </p>
 
       {hasDocuments ? (
-        <Suggestions
-          questions={SUGGESTIONS}
-          onSelectQuestion={onSelectQuestion}
-        />
+        <>
+          <QuickActions
+            onSearchWeb={() => {
+              onChangeMode("general");
+              onSelectQuestion("Search the web for ");
+            }}
+          />
+          <Suggestions
+            questions={SUGGESTIONS}
+            onSelectQuestion={onSelectQuestion}
+          />
+        </>
       ) : (
         <div className="mt-8 flex flex-wrap gap-3">
           <Button onClick={onUpload}>
@@ -84,6 +114,33 @@ export default function WelcomeScreen({
         </div>
       )}
     </div>
+  );
+}
+
+/** The document tools and web search, so they can be found without looking for them. */
+function QuickActions({ onSearchWeb }: { onSearchWeb: () => void }) {
+  const look =
+    "flex h-11 w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink shadow-card transition-colors hover:border-primary hover:text-primary";
+  return (
+    <ul className="mt-8 grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-3">
+      {TOOLS.map(({ value, action }) => {
+        const Icon = TOOL_ICONS[value];
+        return (
+          <li key={value}>
+            <Link to={toolLink(value)} className={look}>
+              <Icon className="size-4 shrink-0" />
+              <span className="truncate">{value === "compare" ? "Compare files" : action}</span>
+            </Link>
+          </li>
+        );
+      })}
+      <li>
+        <button type="button" onClick={onSearchWeb} className={look}>
+          <Globe className="size-4 shrink-0" />
+          Search the web
+        </button>
+      </li>
+    </ul>
   );
 }
 

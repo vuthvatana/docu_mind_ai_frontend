@@ -101,6 +101,8 @@ export interface ChatMessage {
   retrieved: SourceReference[];
   /** Assistant only: false when the documents had no answer. */
   answered: boolean;
+  /** Answered just now, not opened from the history. */
+  isNew: boolean;
   /** Assistant only: true when the request itself failed. */
   isError: boolean;
   /** Assistant only: what was searched, if it differs from the question as typed. */
@@ -116,6 +118,8 @@ export interface ChatMessage {
   file: FileOffer | null;
   /** Gemini answered, because the local model could not be reached. */
   backup: boolean;
+  /** Questions to ask next; null: not made yet. */
+  suggestions: string[] | null;
   created_at: string;
 }
 
@@ -139,6 +143,8 @@ export interface StoredMessage {
   file: FileOffer | null;
   /** Gemini answered, because the local model could not be reached. */
   backup: boolean;
+  /** Questions to ask next; null: not made yet. */
+  suggestions: string[] | null;
   created_at: string;
 }
 

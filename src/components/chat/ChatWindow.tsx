@@ -28,6 +28,8 @@ interface ChatWindowProps {
   onDownload: (messageId: string, format: ExportFormat) => Promise<void>;
   onContinue: () => void;
   onOpenSource: (sources: SourceReference[], position: number) => void;
+  onSuggest: (messageId: string) => Promise<string[]>;
+  onAsk: (question: string) => void;
 }
 
 function ConversationSkeleton() {
@@ -66,6 +68,8 @@ export default function ChatWindow({
   onDownload,
   onContinue,
   onOpenSource,
+  onSuggest,
+  onAsk,
 }: ChatWindowProps) {
   const endRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -111,7 +115,7 @@ export default function ChatWindow({
   }
 
   return (
-    <div ref={scrollRef} className="@container h-full overflow-y-auto">
+    <div ref={scrollRef} data-chat-scroll className="@container h-full overflow-y-auto">
       <div
         className="mx-auto max-w-5xl space-y-5 px-4 py-6 lg:px-6"
         aria-live="polite"
@@ -127,6 +131,8 @@ export default function ChatWindow({
             onDownload={onDownload}
             onContinue={onContinue}
             onOpenSource={onOpenSource}
+            onSuggest={onSuggest}
+            onAsk={onAsk}
           />
         ))}
         {isLoading && <LoadingMessage live={live} />}

@@ -8,6 +8,16 @@ export interface TextResult {
   truncated: boolean;
 }
 
+export interface Flashcard {
+  front: string;
+  back: string;
+}
+
+export interface FlashcardsResult {
+  cards: Flashcard[];
+  truncated: boolean;
+}
+
 export interface QuizQuestion {
   question: string;
   options: string[];

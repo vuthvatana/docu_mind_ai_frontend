@@ -71,7 +71,7 @@ export default function DocumentScopePicker({
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="true"
         aria-expanded={open}
-        className="flex max-w-56 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-ink-2 transition-colors hover:bg-hover"
+        className="flex max-w-[min(14rem,100%)] items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-ink-2 transition-colors hover:bg-hover"
         title="Choose which documents to search"
       >
         <FileText className="size-3.5 shrink-0" />

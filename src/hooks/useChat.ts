@@ -53,13 +53,15 @@ function makeMessage(
     feedback: null,
     file: null,
     backup: false,
+    suggestions: null,
+    isNew: false,
     created_at: new Date().toISOString(),
     ...partial,
   };
 }
 
 function fromStored(message: StoredMessage): ChatMessage {
-  return { ...message, isError: false };
+  return { ...message, isError: false, isNew: false };
 }
 
 function fromReply(reply: ChatResponse): ChatMessage {
@@ -79,6 +81,8 @@ function fromReply(reply: ChatResponse): ChatMessage {
     feedback: null,
     file: reply.file,
     backup: reply.backup,
+    suggestions: null,
+    isNew: true,
     created_at: reply.created_at,
   };
 }

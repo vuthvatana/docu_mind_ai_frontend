@@ -21,6 +21,8 @@ export interface Preferences {
   showScores: boolean;
   /** The chat mode picked last time: the user's documents, or general chat. */
   chatMode: ChatMode;
+  /** Suggest questions to ask next below each new answer. */
+  suggestQuestions: boolean;
   /** The language spoken for voice input. */
   voiceLanguage: "en-US" | "km-KH";
 }
@@ -30,6 +32,7 @@ const DEFAULTS: Preferences = {
   enterToSend: true,
   showScores: true,
   chatMode: "documents",
+  suggestQuestions: true,
   voiceLanguage: "en-US",
 };
 const STORAGE_KEY = "documind.preferences";

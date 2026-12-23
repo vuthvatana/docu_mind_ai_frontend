@@ -28,6 +28,7 @@ import type {
   SettingsResponse,
 } from "../types/settings";
 import type {
+  FlashcardsResult,
   QuizResult,
   SummaryLength,
   TextResult,
@@ -163,6 +164,43 @@ export const api = {
         timeout: TOOLS_TIMEOUT_MS,
       })
     ).data;
+  },
+
+  async makeFlashcards(
+    documentId: string,
+    count: number,
+    language: ToolLanguage,
+  ): Promise<FlashcardsResult> {
+    const body = { document_id: documentId, count, language };
+    return (
+      await client.post<FlashcardsResult>("/tools/flashcards", body, {
+        timeout: TOOLS_TIMEOUT_MS,
+      })
+    ).data;
+  },
+
+  async makeNotes(documentId: string, language: ToolLanguage): Promise<TextResult> {
+    const body = { document_id: documentId, language };
+    return (
+      await client.post<TextResult>("/tools/notes", body, {
+        timeout: TOOLS_TIMEOUT_MS,
+      })
+    ).data;
+  },
+
+  /** Requests of the last 24 hours. A limit of 0 means there is none. */
+  async getUsage(): Promise<{ limit: number; used: number }> {
+    return (await client.get<{ limit: number; used: number }>("/usage")).data;
+  },
+
+  /** Questions to ask after an answer. */
+  async suggestQuestions(conversationId: string, messageId: string): Promise<string[]> {
+    const { data } = await client.post<{ questions: string[] }>(
+      `/chat/history/${conversationId}/messages/${messageId}/suggestions`,
+      undefined,
+      { timeout: 120_000 },
+    );
+    return data.questions;
   },
 
   async compare(

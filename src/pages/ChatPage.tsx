@@ -1,6 +1,6 @@
 import { CircleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 
 import ChatModeSwitch from "../components/agent/ChatModeSwitch";
 import ChatInput from "../components/chat/ChatInput";
@@ -9,6 +9,7 @@ import DocumentScopePicker from "../components/chat/DocumentScopePicker";
 import SourceViewer from "../components/chat/SourceViewer";
 import Button from "../components/ui/Button";
 import { usePreferences } from "../context/PreferencesContext";
+import { useRequestsLeft } from "../hooks/useUsage";
 import { isSearchable } from "../lib/documents";
 import { api } from "../services/api";
 import type { SourceReference } from "../types/chat";
@@ -50,6 +51,24 @@ export default function ChatPage() {
   const viewedQuestion =
     chat.messages[answerIndex]?.search_query ?? chat.messages[answerIndex - 1]?.content ?? "";
   const viewedDocument = viewer?.sources[viewer.position]?.document_id;
+
+  // "/?doc=...": ask about that document. The address is only used once.
+  const [params, setParams] = useSearchParams();
+  const wantedDocument = params.get("doc");
+  useEffect(() => {
+    if (!wantedDocument) return;
+    setPreference("chatMode", "documents");
+    setScopeIds([wantedDocument]);
+    setParams({}, { replace: true });
+  }, [wantedDocument, setPreference, setParams]);
+
+  const { conversationId } = chat;
+  const suggest = useCallback(
+    async (messageId: string) =>
+      conversationId ? api.suggestQuestions(conversationId, messageId) : [],
+    [conversationId],
+  );
+  const requests = useRequestsLeft(chat.isLoading);
 
   // Close the source viewer when another conversation is opened.
   useEffect(() => {
@@ -124,6 +143,11 @@ export default function ChatPage() {
             }}
             onContinue={() => void chat.continueAnswer()}
             onOpenSource={(sources, position) => setViewer({ sources, position })}
+            onSuggest={suggest}
+            onAsk={(question) => {
+              if (!chat.isLoading && !disabledReason)
+                void chat.sendMessage(question, { documentIds: activeScope, mode });
+            }}
           />
         </div>
         <ChatInput
@@ -142,7 +166,7 @@ export default function ChatPage() {
           isStopping={chat.isStopping}
           placeholder={isGeneral ? "Ask anything..." : undefined}
           hint={
-            isGeneral ? "General chat does not use your documents." : undefined
+            requests ? `${requests.left} of ${requests.limit} daily requests left.` : isGeneral ? "General chat does not use your documents." : undefined
           }
           footerStart={
             <div className="flex min-w-0 items-center gap-2">

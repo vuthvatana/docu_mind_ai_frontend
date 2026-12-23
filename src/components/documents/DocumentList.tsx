@@ -7,12 +7,16 @@ import {
   FolderInput,
   FolderMinus,
   LoaderCircle,
+  MessageSquare,
   Pencil,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 
-import { folderNames, groupByFolder } from "../../lib/documents";
+import { folderNames, groupByFolder, isSearchable } from "../../lib/documents";
+import { TOOLS } from "../../lib/tools";
+import type { Tool } from "../../lib/tools";
 import { getErrorMessage } from "../../services/api";
 import type { DocumentInfo } from "../../types/document";
 
@@ -25,6 +29,9 @@ interface DocumentListProps {
   onMove: (id: string, folder: string | null) => Promise<void>;
   onRenameFolder: (name: string, newName: string) => Promise<void>;
   onRemoveFolder: (name: string) => Promise<void>;
+  /** Start a chat about one document. */
+  onAsk: (id: string) => void;
+  onOpenTool: (tool: Tool, id: string) => void;
 }
 
 const FOLDER_MAX_CHARS = 60; // the same limit as the backend
@@ -44,8 +51,7 @@ const smallButton =
 
 function statusText(doc: DocumentInfo): string {
   if (doc.status === "processing") return `Indexing ${doc.progress}%`;
-  if (doc.status === "failed") return "Failed";
-  return "Indexed";
+  return "Failed";
 }
 
 function StatusIcon({ status }: { status: DocumentInfo["status"] }) {
@@ -156,17 +162,69 @@ function MovePanel({
   );
 }
 
+/** Below a document: everything that can be done with it. */
+function ActionPanel({
+  id,
+  onAsk,
+  onOpenTool,
+  onClose,
+}: {
+  id: string;
+  onAsk: (id: string) => void;
+  onOpenTool: (tool: Tool, id: string) => void;
+  onClose: () => void;
+}) {
+  const look = "rounded-md px-2 py-1.5 text-left text-sm text-ink hover:bg-hover";
+  return (
+    <div
+      className="mt-2 grid grid-cols-2 rounded-md border border-line bg-surface p-1"
+      onKeyDown={(event) => event.key === "Escape" && onClose()}
+    >
+      <button
+        type="button"
+        autoFocus
+        onClick={() => {
+          onClose();
+          onAsk(id);
+        }}
+        className={`${look} col-span-2 flex items-center gap-2 font-medium`}
+      >
+        <MessageSquare className="size-3.5 text-ink-3" />
+        Ask about this file
+      </button>
+      {TOOLS.map(({ value, label }) => (
+        <button
+          key={value}
+          type="button"
+          onClick={() => {
+            onClose();
+            onOpenTool(value, id);
+          }}
+          className={look}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function DocumentRow({
   doc,
   folders,
   onDelete,
   onMove,
+  onAsk,
+  onOpenTool,
 }: {
   doc: DocumentInfo;
   folders: string[];
   onDelete: (id: string) => Promise<void>;
   onMove: (id: string, folder: string | null) => Promise<void>;
+  onAsk: (id: string) => void;
+  onOpenTool: (tool: Tool, id: string) => void;
 }) {
+  const [acting, setActing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [moving, setMoving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -202,18 +260,28 @@ function DocumentRow({
                 : undefined
             }
           >
-            {dateFormat.format(new Date(doc.uploaded_at))} ·{" "}
-            <span className={doc.status === "failed" ? "text-danger" : ""}>
-              {statusText(doc)}
-            </span>
+            {dateFormat.format(new Date(doc.uploaded_at))}
+            {doc.status !== "indexed" && (
+              <>
+                {" · "}
+                <span className={doc.status === "failed" ? "text-danger" : ""}>
+                  {statusText(doc)}
+                </span>
+              </>
+            )}
           </p>
         </div>
 
         {!confirming && (
           <span className="flex shrink-0">
+            {!doc.shared && (
+              <>
             <button
               type="button"
-              onClick={() => setMoving((value) => !value)}
+              onClick={() => {
+                setActing(false);
+                setMoving((value) => !value);
+              }}
               aria-label={`Move ${doc.filename} to a folder`}
               aria-expanded={moving}
               title="Move to folder"
@@ -224,6 +292,7 @@ function DocumentRow({
             <button
               type="button"
               onClick={() => {
+                setActing(false);
                 setMoving(false);
                 setConfirming(true);
               }}
@@ -232,6 +301,23 @@ function DocumentRow({
             >
               <Trash2 className="size-4" />
             </button>
+              </>
+            )}
+            {isSearchable(doc) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMoving(false);
+                  setActing((value) => !value);
+                }}
+                aria-label={`What to do with ${doc.filename}`}
+                aria-expanded={acting}
+                title="Ask, summarize, make a quiz..."
+                className="flex size-7 shrink-0 items-center justify-center rounded-md text-ink-3 hover:bg-primary-soft hover:text-primary"
+              >
+                <Sparkles className="size-4" />
+              </button>
+            )}
           </span>
         )}
       </div>
@@ -245,6 +331,14 @@ function DocumentRow({
       )}
       {deleteError && <p className="mt-1 pl-6.5 text-xs leading-5 text-danger">{deleteError}</p>}
 
+      {acting && !confirming && (
+        <ActionPanel
+          id={doc.id}
+          onAsk={onAsk}
+          onOpenTool={onOpenTool}
+          onClose={() => setActing(false)}
+        />
+      )}
       {moving && !confirming && (
         <MovePanel doc={doc} folders={folders} onMove={onMove} onClose={() => setMoving(false)} />
       )}
@@ -425,17 +519,21 @@ function FolderHeader({
 }
 
 export default function DocumentList({
-  documents,
+  documents: all,
   loading,
   error,
   onDelete,
   onMove,
   onRenameFolder,
   onRemoveFolder,
+  onAsk,
+  onOpenTool,
 }: DocumentListProps) {
+  const documents = all.filter((doc) => !doc.shared);
+  const shared = all.filter((doc) => doc.shared);
   const [closed, setClosed] = useState<Set<string>>(new Set());
 
-  if (error && documents.length === 0) {
+  if (error && all.length === 0) {
     return (
       <p role="alert" className="px-3 py-2 text-sm text-danger">
         {error}
@@ -443,11 +541,11 @@ export default function DocumentList({
     );
   }
 
-  if (loading && documents.length === 0) {
+  if (loading && all.length === 0) {
     return <p className="px-3 py-2 text-sm text-ink-3">Loading documents...</p>;
   }
 
-  if (documents.length === 0) {
+  if (all.length === 0) {
     return (
       <p className="px-3 py-2 text-sm text-ink-3">
         No documents yet. Upload a file to get started.
@@ -459,13 +557,34 @@ export default function DocumentList({
   const rows = (docs: DocumentInfo[]) => (
     <ul className="space-y-0.5">
       {docs.map((doc) => (
-        <DocumentRow key={doc.id} doc={doc} folders={folders} onDelete={onDelete} onMove={onMove} />
+        <DocumentRow
+          key={doc.id}
+          doc={doc}
+          folders={folders}
+          onDelete={onDelete}
+          onMove={onMove}
+          onAsk={onAsk}
+          onOpenTool={onOpenTool}
+        />
       ))}
     </ul>
   );
 
+  const sharedRows = shared.length > 0 && (
+    <div>
+      <p className="px-3 pt-2 pb-0.5 text-xs font-medium text-ink-3">Shared with everyone</p>
+      {rows(shared)}
+    </div>
+  );
+
   // Without folders the list looks as it always did.
-  if (folders.length === 0) return rows(documents);
+  if (folders.length === 0)
+    return (
+      <>
+        {rows(documents)}
+        {sharedRows}
+      </>
+    );
 
   function toggle(folder: string) {
     setClosed((current) => {
@@ -497,6 +616,7 @@ export default function DocumentList({
           </div>
         ),
       )}
+      {sharedRows}
     </div>
   );
 }

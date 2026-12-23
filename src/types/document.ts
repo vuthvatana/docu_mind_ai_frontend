@@ -16,6 +16,8 @@ export interface DocumentInfo {
   error: string | null;
   /** The folder it is in; null when it is in no folder. */
   folder: string | null;
+  /** Shared by the admin with everyone: it can be used, but not changed. */
+  shared: boolean;
 }
 
 /** Response of GET /api/documents. */
