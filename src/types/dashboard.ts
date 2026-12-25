@@ -40,6 +40,8 @@ export interface DashboardData {
   days: number;
   documents: DocumentStats;
   questions: number;
+  /** In the same number of days before the period. Missing from an older backend. */
+  questions_before?: number;
   questions_per_day: DayCount[];
   outcomes: Record<Outcome, number>;
   ratings_up: number;

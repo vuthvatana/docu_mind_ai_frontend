@@ -1,8 +1,9 @@
 import { Pencil, Pin, PinOff, Search, Trash2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 
+import { groupByAge } from "../../lib/chats";
 import { formatRelative } from "../../lib/format";
 import { api, getErrorMessage } from "../../services/api";
 import type {
@@ -39,6 +40,10 @@ function StatusLabel({ status }: { status: ThreadSummary["status"] }) {
   if (status === "failed")
     return <span className="shrink-0 text-xs text-danger">Failed</span>;
   return null;
+}
+
+function GroupLabel({ children }: { children: string }) {
+  return <li className="px-3 pt-3 pb-1 text-xs font-medium text-ink-3 first:pt-1">{children}</li>;
 }
 
 /** A new chat that is not in the saved history yet. */
@@ -347,6 +352,9 @@ export default function ChatHistoryList({
     ? conversations.filter((item) => foundIds.includes(item.id))
     : conversations;
 
+  const pinned = shown.filter((item) => item.pinned);
+  const others = shown.filter((item) => !item.pinned);
+
   const renderRow = (conversation: ConversationSummary) => (
     <ConversationRow
       key={conversation.id}
@@ -402,7 +410,8 @@ export default function ChatHistoryList({
         </p>
       )}
       <ul className="space-y-0.5">
-        {shown.filter((item) => item.pinned).map(renderRow)}
+        {pinned.length > 0 && !foundIds && <GroupLabel>Pinned</GroupLabel>}
+        {pinned.map(renderRow)}
         {/* Chats that are not saved yet cannot be searched */}
         {!query && unsaved.map((thread) => (
           <ThreadRow
@@ -415,7 +424,14 @@ export default function ChatHistoryList({
             }}
           />
         ))}
-        {shown.filter((item) => !item.pinned).map(renderRow)}
+        {foundIds
+          ? others.map(renderRow)
+          : groupByAge(others).map((group) => (
+              <Fragment key={group.label}>
+                <GroupLabel>{group.label}</GroupLabel>
+                {group.items.map(renderRow)}
+              </Fragment>
+            ))}
       </ul>
     </>
   );

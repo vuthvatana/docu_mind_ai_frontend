@@ -1,4 +1,5 @@
 import { Table2, BarChart3 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import { compact, labelPositions, niceTicks, shares, shortDate } from "../../lib/dashboard";
@@ -98,14 +99,19 @@ export function StatTile({
   label,
   value,
   detail,
+  icon: Icon,
 }: {
   label: string;
   value: string;
   detail?: ReactNode;
+  icon?: LucideIcon;
 }) {
   return (
     <div className="rounded-xl border border-line bg-surface p-4 shadow-card">
-      <p className="text-sm text-ink-2">{label}</p>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm text-ink-2">{label}</p>
+        {Icon && <Icon className="mt-0.5 size-4 shrink-0 text-ink-3" />}
+      </div>
       <p className="mt-1 text-3xl font-semibold tracking-tight text-ink">{value}</p>
       {detail && <div className="mt-1 text-xs text-ink-3">{detail}</div>}
     </div>
@@ -223,7 +229,7 @@ export function DailyColumns({ days }: { days: DayCount[] }) {
               {compact(max)}
             </text>
           )}
-          {labelPositions(days.length).map((index) => (
+          {labelPositions(days.length, width < 420 ? 4 : 6).map((index) => (
             <text
               key={index}
               x={LEFT + index * band + band / 2}

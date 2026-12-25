@@ -86,3 +86,11 @@ export function formatBytes(bytes: number): string {
   const digits = unit === 0 || value >= 100 ? 0 : 1;
   return `${value.toFixed(digits)} ${units[unit]}`;
 }
+
+/** "12 more than the 30 days before", or just the period if there is nothing to compare with. */
+export function comparedWith(now: number, before: number | undefined, days: number): string {
+  if (before === undefined) return `In the last ${days} days`;
+  const difference = now - before;
+  if (difference === 0) return `Same as the ${days} days before`;
+  return `${compact(Math.abs(difference))} ${difference > 0 ? "more" : "fewer"} than the ${days} days before`;
+}

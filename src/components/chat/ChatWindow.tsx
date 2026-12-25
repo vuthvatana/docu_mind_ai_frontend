@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 import type {
   ChatMessage as ChatMessageType,
+  ConversationSummary,
   ExportFormat,
   Feedback,
   LiveAnswer,
@@ -19,6 +20,8 @@ interface ChatWindowProps {
   live: LiveAnswer;
   isLoadingConversation: boolean;
   hasDocuments: boolean;
+  /** The latest chats, offered on the welcome screen. */
+  recentChats: ConversationSummary[];
   mode: ChatMode;
   onChangeMode: (mode: ChatMode) => void;
   onSelectQuestion: (question: string) => void;
@@ -59,6 +62,7 @@ export default function ChatWindow({
   live,
   isLoadingConversation,
   hasDocuments,
+  recentChats,
   mode,
   onChangeMode,
   onSelectQuestion,
@@ -105,6 +109,7 @@ export default function ChatWindow({
       <div className="h-full overflow-y-auto">
         <WelcomeScreen
           hasDocuments={hasDocuments}
+          recentChats={recentChats}
           mode={mode}
           onChangeMode={onChangeMode}
           onSelectQuestion={onSelectQuestion}

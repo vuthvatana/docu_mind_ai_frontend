@@ -8,6 +8,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import type { ChatMode } from "../types/agent";
 
 export type Theme = "system" | "light" | "dark";
@@ -107,4 +108,11 @@ export function usePreferences(): PreferencesValue {
   if (!value)
     throw new Error("usePreferences must be used inside PreferencesProvider");
   return value;
+}
+
+/** True while the dark colors are shown, also when they follow the device. */
+export function useIsDark(): boolean {
+  const { theme } = usePreferences().preferences;
+  const deviceIsDark = useMediaQuery("(prefers-color-scheme: dark)");
+  return theme === "dark" || (theme === "system" && deviceIsDark);
 }

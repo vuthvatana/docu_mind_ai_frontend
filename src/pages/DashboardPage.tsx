@@ -1,6 +1,15 @@
-import { CircleAlert, RefreshCw, ThumbsDown } from "lucide-react";
+import {
+  CircleAlert,
+  Download,
+  FileCheck2,
+  FileText,
+  MessageCircleQuestion,
+  RefreshCw,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 
 import {
   ChartCard,
@@ -10,10 +19,15 @@ import {
   StatTile,
   type Part,
 } from "../components/dashboard/Charts";
-import { compact, formatBytes, percent, shares, shortDate } from "../lib/dashboard";
+import TodoList from "../components/dashboard/TodoList";
+import { downloadBlob } from "../lib/code";
+import { toCsv } from "../lib/csv";
+import { compact, comparedWith, formatBytes, percent, shares, shortDate } from "../lib/dashboard";
 import { formatRelative } from "../lib/format";
+import { dashboardTodos } from "../lib/todo";
 import { api, getErrorMessage } from "../services/api";
 import type { DashboardData, Outcome } from "../types/dashboard";
+import type { LayoutContext } from "../types/layout";
 
 const PERIODS = [7, 30, 90];
 
@@ -24,8 +38,27 @@ const OUTCOMES: { key: Outcome; name: string; color: string; ink: string }[] = [
   { key: "not_found", name: "Not found", color: "var(--chart-4)", ink: "var(--chart-on-4)" },
 ];
 
+/** The figures on the page, for a spreadsheet. */
+function exportFigures(data: DashboardData) {
+  const rows = [
+    ["Section", "Name", "Count"],
+    ...data.questions_per_day.map((day) => ["Questions per day", day.date, day.count]),
+    ...OUTCOMES.map((o) => ["Where answers came from", o.name, data.outcomes[o.key]]),
+    ["Ratings", "Up", data.ratings_up],
+    ["Ratings", "Down", data.ratings_down],
+    ...data.most_cited.map((doc) => ["Most used documents", doc.filename, doc.count]),
+    ...data.documents.by_type.map((type) => ["Documents by type", type.name, type.count]),
+  ];
+  const last = data.questions_per_day[data.questions_per_day.length - 1]?.date ?? "";
+  downloadBlob(
+    new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" }),
+    `documind-${data.days}-days-to-${last}.csv`,
+  );
+}
+
 /** Figures about the user's documents, questions, answers and ratings. */
 export default function DashboardPage() {
+  const { documents, openUploadDialog } = useOutletContext<LayoutContext>();
   const [days, setDays] = useState(30);
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,7 +82,7 @@ export default function DashboardPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-5xl animate-fade-in space-y-6 px-4 py-8 lg:px-6">
+      <div className="mx-auto max-w-5xl animate-fade-in space-y-6 px-4 pt-4 pb-10 lg:px-6">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-ink">Dashboard</h2>
           <p className="mt-1 text-sm text-ink-2">
@@ -85,6 +118,15 @@ export default function DashboardPage() {
             <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </button>
+          <button
+            type="button"
+            onClick={() => data && exportFigures(data)}
+            disabled={!data || loading}
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-ink-2 hover:bg-hover disabled:opacity-60"
+          >
+            <Download className="size-4" />
+            Export CSV
+          </button>
         </div>
 
         {error && (
@@ -99,6 +141,9 @@ export default function DashboardPage() {
         {/* While new figures load, the old ones stay, dimmed: no jump, no flash. */}
         {data && (
           <div className={`space-y-6 transition-opacity ${loading ? "opacity-60" : ""}`}>
+            {!documents.loading && (
+              <TodoList todos={dashboardTodos(data, documents.documents)} onUpload={openUploadDialog} />
+            )}
             <Figures data={data} />
           </div>
         )}
@@ -123,24 +168,28 @@ function Figures({ data }: { data: DashboardData }) {
         <StatTile
           label="Questions"
           value={compact(data.questions)}
-          detail={`in ${period}`}
+          detail={comparedWith(data.questions, data.questions_before, data.days)}
+          icon={MessageCircleQuestion}
         />
         <StatTile
-          label="Answered from your documents"
+          label="Answered from documents"
+          icon={FileText}
           value={hitRate === null ? "–" : `${hitRate}%`}
           detail={
             fromDocuments
-              ? `${outcomes.documents} of ${fromDocuments} questions in Documents mode`
+              ? `${outcomes.documents} of ${fromDocuments} in Documents mode`
               : "No questions in Documents mode yet"
           }
         />
         <StatTile
           label="Helpful answers"
+          icon={ThumbsUp}
           value={liked === null ? "–" : `${liked}%`}
           detail={rated ? `${data.ratings_up} rated up, ${data.ratings_down} down` : "No answers rated yet"}
         />
         <StatTile
           label="Documents ready"
+          icon={FileCheck2}
           value={`${docs.indexed} of ${docs.total}`}
           detail={
             docs.failed ? (

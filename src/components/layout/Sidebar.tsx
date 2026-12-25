@@ -9,6 +9,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../context/AuthContext";
@@ -37,13 +38,11 @@ interface SidebarProps {
   onDeleteConversation: (id: string) => Promise<void>;
 }
 
-function SectionLabel({ children }: { children: string }) {
-  return (
-    <h2 className="px-3 pb-1.5 text-sm font-semibold text-ink">
-      {children}
-    </h2>
-  );
-}
+type Tab = "chats" | "documents";
+const TABS: { value: Tab; label: string }[] = [
+  { value: "chats", label: "Chats" },
+  { value: "documents", label: "Documents" },
+];
 
 export default function Sidebar({
   collapsed,
@@ -62,6 +61,8 @@ export default function Sidebar({
 }: SidebarProps) {
   const { enabled: hasAccounts, username, signOut } = useAuth();
   const navigate = useNavigate();
+  const [tab, setTab] = useState<Tab>("chats");
+  const failed = documents.documents.some((doc) => doc.status === "failed" && !doc.shared);
   // Labels are hidden only on desktop when the sidebar is collapsed.
   const hideWhenCollapsed = collapsed ? "lg:hidden" : "";
   const homeLink = activeConversationId ? `/c/${activeConversationId}` : "/";
@@ -149,10 +150,46 @@ export default function Sidebar({
           </Link>
         </div>
 
-        {/* Scrollable sections */}
-        <div className={`flex-1 space-y-6 overflow-y-auto px-2 pb-3 ${hideWhenCollapsed}`}>
-          <section>
-            <SectionLabel>Chats</SectionLabel>
+        {/* Chats and documents each get the whole height, so a long list hides nothing. */}
+        <div className={`px-3 pb-3 ${hideWhenCollapsed}`}>
+          <div role="tablist" aria-label="Sidebar lists" className="flex rounded-lg bg-hover p-0.5">
+            {TABS.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                id={`tab-${value}`}
+                aria-controls={`panel-${value}`}
+                aria-selected={tab === value}
+                tabIndex={tab === value ? 0 : -1}
+                onClick={() => setTab(value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                  const other = value === "chats" ? "documents" : "chats";
+                  setTab(other);
+                  document.getElementById(`tab-${other}`)?.focus();
+                }}
+                className={`flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors ${
+                  tab === value ? "bg-surface text-ink shadow-card" : "text-ink-2 hover:text-ink"
+                }`}
+              >
+                {label}
+                {value === "documents" && failed && (
+                  <span
+                    role="img"
+                    aria-label="A document failed"
+                    title="A document failed"
+                    className="size-2 rounded-full bg-danger"
+                  />
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Both stay in the page, so that a search or an open folder is kept. */}
+        <div className={`min-h-0 flex-1 overflow-y-auto px-2 pb-3 ${hideWhenCollapsed}`}>
+          <section id="panel-chats" role="tabpanel" aria-labelledby="tab-chats" hidden={tab !== "chats"}>
             <ChatHistoryList
               history={history}
               activeId={activeConversationId}
@@ -164,8 +201,12 @@ export default function Sidebar({
             />
           </section>
 
-          <section>
-            <SectionLabel>Documents</SectionLabel>
+          <section
+            id="panel-documents"
+            role="tabpanel"
+            aria-labelledby="tab-documents"
+            hidden={tab !== "documents"}
+          >
             <DocumentList
               documents={documents.documents}
               loading={documents.loading}
@@ -202,7 +243,7 @@ export default function Sidebar({
         {collapsed && <div className="hidden flex-1 lg:block" />}
 
         {/* Settings navigation */}
-        <nav className="p-2">
+        <nav aria-label="Pages" className="border-t border-line p-2">
           {[
             { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
             { to: "/tools", label: "Document tools", icon: BookOpenCheck },

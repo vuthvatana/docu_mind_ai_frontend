@@ -1,10 +1,12 @@
+import { lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import AppLayout from "./components/layout/AppLayout";
 import ChatPage from "./pages/ChatPage";
-import DashboardPage from "./pages/DashboardPage";
-import SettingsPage from "./pages/SettingsPage";
-import ToolsPage from "./pages/ToolsPage";
+
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const ToolsPage = lazy(() => import("./pages/ToolsPage"));
 
 export default function App() {
   return (

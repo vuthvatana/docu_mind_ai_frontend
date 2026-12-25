@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useMatch, useNavigate } from "react-router-dom";
 
 import { useChat } from "../../hooks/useChat";
@@ -9,6 +9,7 @@ import type { LayoutContext } from "../../types/layout";
 import UploadDialog from "../documents/UploadDialog";
 import Banner from "../ui/Banner";
 import Header from "./Header";
+import QuickSearch from "./QuickSearch";
 import Sidebar from "./Sidebar";
 
 export default function AppLayout() {
@@ -19,6 +20,18 @@ export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey)) return;
+      if (event.shiftKey || event.altKey) return;
+      event.preventDefault(); // some browsers go to the address bar
+      setSearchOpen((open) => !open);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const health = useHealth();
   const documents = useDocuments();
@@ -86,6 +99,15 @@ export default function AppLayout() {
         onClose={() => setUploadOpen(false)}
         documents={documents}
       />
+      {searchOpen && (
+        <QuickSearch
+          onClose={() => setSearchOpen(false)}
+          conversations={history.conversations}
+          documents={documents.documents}
+          onNewChat={chat.reset}
+          onUpload={() => setUploadOpen(true)}
+        />
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Header
@@ -94,6 +116,7 @@ export default function AppLayout() {
             history.conversations.find((item) => item.id === chat.conversationId)?.title
           }
           onOpenMobileMenu={() => setMobileOpen(true)}
+          onSearch={() => setSearchOpen(true)}
         />
         {health.status === "offline" && (
           <Banner tone="danger">
@@ -107,7 +130,12 @@ export default function AppLayout() {
           </Banner>
         )}
         <main className="min-h-0 flex-1">
-          <Outlet context={context} />
+          {/* Pages other than the chat are loaded when they are first opened. */}
+          <Suspense
+            fallback={<p className="mx-auto max-w-5xl px-4 py-8 text-sm text-ink-3 lg:px-6">Loading...</p>}
+          >
+            <Outlet context={context} />
+          </Suspense>
         </main>
       </div>
     </div>

@@ -21,7 +21,7 @@ interface ViewerState {
 }
 
 export default function ChatPage() {
-  const { documents, chat, openUploadDialog } =
+  const { documents, chat, history, openUploadDialog } =
     useOutletContext<LayoutContext>();
   const { preferences, setPreference } = usePreferences();
   const mode = preferences.chatMode;
@@ -129,6 +129,7 @@ export default function ChatPage() {
             live={chat.live}
             isLoadingConversation={chat.isLoadingConversation}
             hasDocuments={hasDocuments}
+            recentChats={history.conversations}
             mode={mode}
             onChangeMode={(value) => setPreference("chatMode", value)}
             onSelectQuestion={setDraft}
